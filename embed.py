@@ -1,22 +1,33 @@
 from dotenv import load_dotenv
-from langchain_ollama import OllamaEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_chroma import Chroma
 from load import load_pdf
 from split import split_text
 
 load_dotenv()
 
+DEFAULT_PERSIST_DIR = "chroma_db"
 
-def build_vector_store(chunks):
 
-    embeddings = OllamaEmbeddings(model="nomic-embed-text")
+def get_embeddings():
+    return GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
 
-    vector_store = InMemoryVectorStore.from_texts(
-        texts=[chunk.page_content for chunk in chunks],
+
+def build_vector_store(chunks, persist_directory=DEFAULT_PERSIST_DIR):
+    embeddings = get_embeddings()
+    vector_store = Chroma.from_documents(
+        documents=chunks,
         embedding=embeddings,
+        persist_directory=persist_directory,
     )
-
     return vector_store
+
+
+def load_vector_store(persist_directory=DEFAULT_PERSIST_DIR):
+    return Chroma(
+        persist_directory=persist_directory,
+        embedding_function=get_embeddings(),
+    )
 
 
 if __name__ == "__main__":
